@@ -1,0 +1,46 @@
+{
+  "uid": "aqueduct-connectors",
+  "title": "Aqueduct — Connectors",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Sync Runs by Connector & Outcome",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "sum by (connector, outcome) (rate(aqueduct_sync_runs_total[15m]))", "legendFormat": "{{connector}} - {{outcome}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Sync Run p95 Duration (seconds)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum by (le, connector) (rate(aqueduct_sync_run_duration_seconds_bucket[15m])))", "legendFormat": "{{connector}}" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Upstream Rate Limit Remaining",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "min by (connector, source_id) (aqueduct_connector_ratelimit_remaining)", "legendFormat": "{{connector}} / {{source_id}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Webhook Deliveries by Outcome",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "sum by (connector, outcome) (rate(aqueduct_webhooks_received_total[5m]))", "legendFormat": "{{connector}} - {{outcome}}" }
+      ]
+    }
+  ]
+}
