@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:16.16
+    container_name: aqueduct-postgres
+    environment:
+      POSTGRES_USER: aqueduct
+      POSTGRES_PASSWORD: aqueduct_dev_password
+      POSTGRES_DB: aqueduct
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aqueduct -d aqueduct"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+    entrypoint: ["/migrate"]
+    environment:
+      AQUEDUCT_DATABASE_URL: postgres://aqueduct:aqueduct_dev_password@postgres:5432/aqueduct?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+    container_name: aqueduct-app
+    environment:
+      AQUEDUCT_HTTP_ADDR: ":8080"
+      AQUEDUCT_METRICS_ADDR: ":9090"
+      AQUEDUCT_DATABASE_URL: postgres://aqueduct:aqueduct_dev_password@postgres:5432/aqueduct?sslmode=disable
+      AQUEDUCT_LOG_LEVEL: info
+      AQUEDUCT_LOG_FORMAT: json
+      AQUEDUCT_QUEUE_WORKERS: "8"
+      AQUEDUCT_SYNC_MAX_CONCURRENT: "4"
+      AQUEDUCT_SYNC_PAGE_SIZE: "100"
+      AQUEDUCT_SYNC_REQUEST_TIMEOUT: 30s
+      AQUEDUCT_BOOTSTRAP_ENABLED: "true"
+      AQUEDUCT_BOOTSTRAP_TOKEN: dev-bootstrap-token
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/aqueduct", "-healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: aqueduct-prometheus
+    volumes:
+      - ./deploy/compose/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+    ports:
+      - "9091:9090"
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    container_name: aqueduct-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./deploy/compose/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/helm/aqueduct/files/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:

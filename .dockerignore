@@ -1,0 +1,12 @@
+.git
+.github
+bin/
+dist/
+deploy/terraform
+loadtest
+docs
+*.md
+*.tgz
+*.out
+.env
+.env.*
