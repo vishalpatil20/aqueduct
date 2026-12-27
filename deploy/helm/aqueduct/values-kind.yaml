@@ -1,0 +1,46 @@
+replicaCount: 1
+
+image:
+  repository: aqueduct
+  pullPolicy: IfNotPresent
+  tag: "dev"
+
+autoscaling:
+  enabled: false
+
+pdb:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+probes:
+  liveness:
+    initialDelaySeconds: 15
+    periodSeconds: 20
+  readiness:
+    initialDelaySeconds: 10
+    periodSeconds: 15
+
+config:
+  AQUEDUCT_LOG_LEVEL: "debug"
+  AQUEDUCT_BOOTSTRAP_ENABLED: "true"
+
+secrets:
+  AQUEDUCT_DATABASE_URL: "postgres://aqueduct:aqueduct_dev_password@postgres:5432/aqueduct?sslmode=disable"
+  AQUEDUCT_BOOTSTRAP_TOKEN: "kind-bootstrap-token"
+
+monitoring:
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: kube-prometheus-stack
+  prometheusRule:
+    enabled: true
+    labels:
+      release: kube-prometheus-stack

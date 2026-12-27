@@ -1,0 +1,16 @@
+{{- if .Values.monitoring.dashboards.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-dashboards" (include "aqueduct.fullname" .) | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "aqueduct.labels" . | nindent 4 }}
+    {{ .Values.monitoring.dashboards.sidecarLabel }}: {{ .Values.monitoring.dashboards.sidecarLabelValue | quote }}
+data:
+  overview.json: |-
+    {{- .Files.Get "files/dashboards/overview.json" | nindent 4 }}
+  connectors.json: |-
+    {{- .Files.Get "files/dashboards/connectors.json" | nindent 4 }}
+  slo.json: |-
+    {{- .Files.Get "files/dashboards/slo.json" | nindent 4 }}
+{{- end -}}

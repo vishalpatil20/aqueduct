@@ -1,0 +1,6 @@
+apiVersion: v2
+name: aqueduct
+description: Self-hostable multi-tenant data sync and API platform
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,76 @@
+{{- if .Values.monitoring.prometheusRule.enabled -}}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "aqueduct.fullname" . }}
+  labels:
+    {{- include "aqueduct.labels" . | nindent 4 }}
+    {{- with .Values.monitoring.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: aqueduct.slo.recording
+      interval: 30s
+      rules:
+        - record: aqueduct:http_error_ratio:rate5m
+          expr: |
+            sum(rate(aqueduct_http_requests_total{status_class="5xx"}[5m]))
+            / clamp_min(sum(rate(aqueduct_http_requests_total[5m])), 0.001)
+        - record: aqueduct:http_error_ratio:rate1h
+          expr: |
+            sum(rate(aqueduct_http_requests_total{status_class="5xx"}[1h]))
+            / clamp_min(sum(rate(aqueduct_http_requests_total[1h])), 0.001)
+        - record: aqueduct:http_latency_slow_ratio:rate5m
+          expr: |
+            1 - (
+              sum(rate(aqueduct_http_request_duration_seconds_bucket{le="0.25"}[5m]))
+              / clamp_min(sum(rate(aqueduct_http_request_duration_seconds_count[5m])), 0.001)
+            )
+        - record: aqueduct:http_latency_slow_ratio:rate1h
+          expr: |
+            1 - (
+              sum(rate(aqueduct_http_request_duration_seconds_bucket{le="0.25"}[1h]))
+              / clamp_min(sum(rate(aqueduct_http_request_duration_seconds_count[1h])), 0.001)
+            )
+        - record: aqueduct:sync_failure_ratio:rate1h
+          expr: |
+            sum(rate(aqueduct_sync_runs_total{outcome="failed"}[1h]))
+            / clamp_min(sum(rate(aqueduct_sync_runs_total[1h])), 0.001)
+        - record: aqueduct:sync_failure_ratio:rate6h
+          expr: |
+            sum(rate(aqueduct_sync_runs_total{outcome="failed"}[6h]))
+            / clamp_min(sum(rate(aqueduct_sync_runs_total[6h])), 0.001)
+    - name: aqueduct.slo.alerts
+      rules:
+        # SLO 1: API Availability 99.9% (error budget = 0.001)
+        - alert: AqueductAPIAvailabilityBurnFast
+          expr: aqueduct:http_error_ratio:rate5m > (14.4 * 0.001) and aqueduct:http_error_ratio:rate1h > (14.4 * 0.001)
+          for: 2m
+          labels:
+            severity: critical
+            slo: availability
+          annotations:
+            summary: "Aqueduct API availability burning error budget >14.4x"
+            description: "5xx error ratio exceeds 1.44% over both 5m and 1h windows."
+        # SLO 2: API Latency <= 250ms for 99% of requests (error budget = 0.01)
+        - alert: AqueductAPILatencyBurnFast
+          expr: aqueduct:http_latency_slow_ratio:rate5m > (6 * 0.01) and aqueduct:http_latency_slow_ratio:rate1h > (6 * 0.01)
+          for: 5m
+          labels:
+            severity: warning
+            slo: latency
+          annotations:
+            summary: "Aqueduct API latency burning error budget >6x"
+            description: "More than 6% of requests exceeded 250ms over 5m and 1h windows."
+        # SLO 3: Sync Success Rate 99% (error budget = 0.01)
+        - alert: AqueductSyncFailureBurnFast
+          expr: aqueduct:sync_failure_ratio:rate1h > (6 * 0.01) and aqueduct:sync_failure_ratio:rate6h > (6 * 0.01)
+          for: 15m
+          labels:
+            severity: warning
+            slo: sync_success
+          annotations:
+            summary: "Aqueduct connector sync failure rate burning error budget >6x"
+            description: "More than 6% of sync runs failed over 1h and 6h windows."
+{{- end -}}
