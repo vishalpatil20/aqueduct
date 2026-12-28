@@ -20,6 +20,8 @@ jobs:
           sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
           helm lint deploy/helm/aqueduct
           helm package deploy/helm/aqueduct -d dist
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Build and push container image
         uses: docker/build-push-action@v7
         with:
