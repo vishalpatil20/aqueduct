@@ -62,3 +62,11 @@
 - Date: 2026-12-27
 - Created `loadtest/{records.js,webhook.js,README.md}`, `.github/workflows/{ci.yml,release.yml}`, `docs/{architecture.md,runbook.md,failure-drills.md,loadtest-results.md}`, and `README.md`.
 - Pending: live k6 run and killed-connector drill execution.
+
+## Live Stack Verification (Steps 2–4)
+- Date: 2026-12-28
+- **Compose up & health:** `AQUEDUCT_PG_PORT=5435 docker compose up -d` (`postgres:16.16` healthy, `migrate` applied schema + River migrations and exited `0`, `app` healthy, Prometheus target `up`, Grafana `13.4.1` `database: ok`).
+- **Seed & probes:** `./bin/seed` seeded workspace `dev` and disabled source `github-demo`; `GET /healthz` → `200 {"status":"ok","version":"dev"}`, `GET /readyz` → `200 {"status":"ready","version":"dev"}`.
+- **E2E sync:** Created workspace `acme`, added GitHub source `acme-issues`, triggered manual sync (`river_job_id=3`), verified `4` normalized records across `2` pages and checkpoint `{"issues": {"since": "2026-12-24T16:00:00Z"}}` in Postgres.
+- **Failure drill:** Recorded in [failure-drills.md](failure-drills.md) (`SIGKILL` mid-sync, checkpoint survived, zero duplicates).
+- **k6 load tests:** Recorded in [loadtest-results.md](loadtest-results.md) (`records.js`: 13,318 reqs, `0.00%` failed, `p(95)=2.69ms`; `webhook.js`: 4,383 reqs, `0.00%` failed, `p(95)=5ms`).

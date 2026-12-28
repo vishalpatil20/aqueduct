@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: aqueduct_dev_password
       POSTGRES_DB: aqueduct
     ports:
-      - "5433:5432"
+      - "${AQUEDUCT_PG_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -43,6 +43,8 @@ services:
       AQUEDUCT_SYNC_REQUEST_TIMEOUT: 30s
       AQUEDUCT_BOOTSTRAP_ENABLED: "true"
       AQUEDUCT_BOOTSTRAP_TOKEN: dev-bootstrap-token
+      GITHUB_TOKEN_DEV: "${GITHUB_TOKEN_DEV:-}"
+      GITHUB_WEBHOOK_SECRET_DEV: "${GITHUB_WEBHOOK_SECRET_DEV:-whsec_loadtest}"
     ports:
       - "8080:8080"
       - "9090:9090"
