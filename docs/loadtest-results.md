@@ -4,7 +4,8 @@ Status: **EXECUTED** (2026-12-28)
 
 ## Environment
 
-- Machine: `11th Gen Intel(R) Core(TM) i3-1115G4 @ 3.00GHz` (`4` CPUs, `15Gi` RAM), `Linux 7.0.0-44-generic`
+- Machine: **Personal laptop** — `HP Laptop 15s-fr2xxx`, `11th Gen Intel(R) Core(TM) i3-1115G4 @ 3.00GHz` (`4` logical CPUs, `15Gi` RAM)
+- OS: **Native `Ubuntu 24.04.4 LTS`** (`Linux 7.0.0-44-generic`) — **not a cloud server and not WSL**; both k6 and the Docker Compose stack ran on the same laptop
 - Stack: `docker compose up -d` (`aqueduct-app` distroless container, `postgres:16.16`, `prom/prometheus:v3.17.0`, `grafana/grafana:13.4.1`)
 - Aqueduct commit: `5b10eff` (`go1.27.5`)
 - k6: `k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)`

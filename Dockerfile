@@ -24,9 +24,8 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
     -ldflags "-s -w" \
     -o /out/migrate ./cmd/migrate
 
-# NOTE: In phase 5, replace tag with digest printed by:
-#   docker buildx imagetools inspect gcr.io/distroless/static-debian12:nonroot
-FROM gcr.io/distroless/static-debian12:nonroot
+# Pinned to OCI index digest of gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian12@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 
 COPY --from=builder /out/aqueduct /aqueduct
 COPY --from=builder /out/migrate /migrate
