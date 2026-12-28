@@ -21,8 +21,6 @@ make build build-migrate build-seed
 make compose-up
 ```
 
-See [VISHAL_CHECKLIST.md](VISHAL_CHECKLIST.md) for the exact steps that were skipped in the build environment (Docker/Postgres/kind/k6/Terraform apply/screenshots).
-
 ## Documentation
 
 - [Architecture](docs/architecture.md)

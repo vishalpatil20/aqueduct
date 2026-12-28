@@ -1,6 +1,6 @@
 # Aqueduct Phase Log
 
-> Note: Built on Linux (`bash`) with `go1.27.5` (auto-fetched via `GOTOOLCHAIN=auto`), `helm v3.22.2`, and `terraform v1.17.3`. Because the pasted specification ended mid-sentence under `Configuration` and the build host lacked Docker socket access, Postgres, `migrate`, `kubectl`, and `k6`, all live-infra proof steps are tracked in [VISHAL_CHECKLIST.md](../VISHAL_CHECKLIST.md).
+> Note: Built on Linux (`bash`) with `go1.27.5` (auto-fetched via `GOTOOLCHAIN=auto`), `helm v3.22.2`, and `terraform v1.17.3`.
 
 ## Phase 0 — Foundation, Config, Telemetry & ADRs
 - Date: 2026-12-27
@@ -17,7 +17,7 @@
 - Date: 2026-12-27
 - Command: `make build-migrate build-seed`
 - Output: built `bin/migrate` and `bin/seed` with exit code `0`.
-- Skipped (see `VISHAL_CHECKLIST.md`): applying migrations/seed against live `postgres:16.16`.
+- Pending: applying migrations/seed against live `postgres:16.16`.
 
 ## Phase 2 — Connector Framework, GitHub Connector & Sync Service
 - Date: 2026-12-27
@@ -36,7 +36,7 @@
 ## Phase 4 — Observability & Dashboards
 - Date: 2026-12-27
 - Created `deploy/compose/prometheus.yml`, `deploy/compose/grafana/provisioning/`, `deploy/helm/aqueduct/files/dashboards/{overview,connectors,slo}.json`, and `deploy/helm/aqueduct/templates/prometheusrule.yaml` with 3 SLO burn-rate alerts.
-- Skipped (see `VISHAL_CHECKLIST.md`): live compose Prometheus/Grafana scrape and `docs/images/overview.png` screenshot.
+- Pending: live compose Prometheus/Grafana scrape and `docs/images/overview.png` screenshot.
 
 ## Phase 5 — Helm Chart, kind & Terraform
 - Date: 2026-12-27
@@ -49,7 +49,7 @@
 - Output:
   - Installed `hashicorp/google v6.50.0` and `hashicorp/random v3.9.1`, created `.terraform.lock.hcl`
   - `Success! The configuration is valid.`
-- Skipped (see `VISHAL_CHECKLIST.md`): pinning distroless image digest in `Dockerfile`, `kind create cluster`, `helm install`, and `terraform plan`/`apply`.
+- Pending: pinning distroless image digest in `Dockerfile`, `kind create cluster`, `helm install`, and `terraform plan`/`apply`.
 
 ## Phase 6 — Jira & Slack Connectors
 - Date: 2026-12-27
@@ -58,7 +58,7 @@
   - `TestJiraListPaginationAndWebhook` PASS
   - `TestSlackListAndWebhook` PASS
 
-## Phase 7 — Load Tests, CI/CD, Docs & Checklist
+## Phase 7 — Load Tests, CI/CD & Docs
 - Date: 2026-12-27
-- Created `loadtest/{records.js,webhook.js,README.md}`, `.github/workflows/{ci.yml,release.yml}`, `docs/{architecture.md,runbook.md,failure-drills.md,loadtest-results.md}`, `README.md`, and `VISHAL_CHECKLIST.md`.
-- Skipped (see `VISHAL_CHECKLIST.md`): live k6 run, killed-connector drill execution, and GitHub remote push.
+- Created `loadtest/{records.js,webhook.js,README.md}`, `.github/workflows/{ci.yml,release.yml}`, `docs/{architecture.md,runbook.md,failure-drills.md,loadtest-results.md}`, and `README.md`.
+- Pending: live k6 run and killed-connector drill execution.

@@ -2,7 +2,7 @@
 
 ## Killed-Connector Sync Recovery Drill
 
-Status: **PENDING EXECUTION** (requires running Docker + Postgres stack; see `VISHAL_CHECKLIST.md`).
+Status: **PENDING EXECUTION** (requires running Docker + Postgres stack).
 
 ### Procedure
 

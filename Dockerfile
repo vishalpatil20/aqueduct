@@ -26,7 +26,6 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
 
 # NOTE: In phase 5, replace tag with digest printed by:
 #   docker buildx imagetools inspect gcr.io/distroless/static-debian12:nonroot
-# See VISHAL_CHECKLIST.md (requires Docker daemon access).
 FROM gcr.io/distroless/static-debian12:nonroot
 
 COPY --from=builder /out/aqueduct /aqueduct

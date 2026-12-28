@@ -1,6 +1,6 @@
 # Load Test Results
 
-Status: **PENDING EXECUTION** (requires `k6 2.4.0` and running Docker + Postgres stack; see `VISHAL_CHECKLIST.md`).
+Status: **PENDING EXECUTION** (requires `k6 2.4.0` and running Docker + Postgres stack).
 
 ## Environment
 
