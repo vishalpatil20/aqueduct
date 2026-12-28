@@ -15,12 +15,27 @@ Measured with `k6 v2.4.0` against the full `docker compose` stack (`aqueduct-app
 
 Full output and hardware notes: [docs/loadtest-results.md](docs/loadtest-results.md).
 
+## Architecture
+
+```mermaid
+flowchart LR
+  SaaS["SaaS APIs (GitHub, Jira, Slack)"] -->|Poll via Connector Framework| Worker["River Workers (sync.run)"]
+  SaaS -->|Signed Webhooks| API["chi HTTP API (:8080)"]
+  Client["Tenant Client (Bearer API Key)"] --> API
+  API -->|Read/Write + Enqueue Tx| PG[("PostgreSQL 16 (Data + River Queue)")]
+  Worker -->|Idempotent Upsert + Checkpoint| PG
+  Prom["Prometheus (:9090)"] -->|Scrape /metrics| Metrics["OTel Exporter (:9090)"]
+  Grafana["Grafana (:3000)"] --> Prom
+```
+
+Full request, sync, and data-model breakdown: [docs/architecture.md](docs/architecture.md).
+
 ## Key Properties
 
 - **Single stateful dependency:** PostgreSQL 16 holds both canonical data and the [River](https://riverqueue.com) job queue, so creating a `sync_runs` row and enqueueing its job happen in one transaction.
 - **Zero credentials in Postgres:** Sources store a `credentials_ref` environment variable name (and optional `webhook_secret_ref`).
 - **Idempotent canonical records:** Upserts conflict on `(workspace_id, source_id, entity, external_id)` inside `records.payload JSONB`.
-- **Operable out of the box:** OpenTelemetry Prometheus exporter, Grafana dashboards (`overview`, `connectors`, `slo`), three SLOs with burn-rate alerts, Helm 3 chart, kind config, and GKE Terraform modules.
+- **Operable out of the box:** OpenTelemetry Prometheus exporter, Grafana dashboards (`overview`, `connectors`, `slo`), three SLOs with burn-rate alerts ([verified firing in Alertmanager](docs/failure-drills.md#slo-burn-rate-alert-firing-drill-aqueductapiavailabilityburnfast)), Helm 3 chart, kind config, and GKE Terraform modules.
 - **Pinned distroless image:** Runtime base is pinned by OCI `sha256` digest in [Dockerfile](Dockerfile).
 
 ## Quick Start

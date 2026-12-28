@@ -63,3 +63,19 @@ Status: **EXECUTED & AUTOMATED** (2026-12-28)
           4 |           4
 (1 row)
 ```
+
+---
+
+## SLO Burn-Rate Alert Firing Drill (`AqueductAPIAvailabilityBurnFast`)
+
+Status: **EXECUTED & SCREENSHOTTED** (2026-12-28)
+
+### Procedure
+
+1. Started the Compose stack with Prometheus SLO recording/alerting rules (`deploy/compose/rules.yml`) and Alertmanager (`prom/alertmanager:v0.28.1` on `:9093`).
+2. Induced genuine HTTP `500 Internal Server Error` (`application/problem+json`) responses on `GET /v1/records` by temporarily renaming the `records` table (`ALTER TABLE records RENAME TO records_paused`).
+3. Sent steady traffic until `aqueduct:http_error_ratio:rate5m > 0.0144` and `aqueduct:http_error_ratio:rate1h > 0.0144` held continuously for `for: 2m`.
+4. Confirmed `AqueductAPIAvailabilityBurnFast` transitioned `pending` → `firing` in Prometheus and became `active` in Alertmanager (`2026-12-28T19:05:26.084Z`, `severity="critical"`, `slo="availability"`).
+5. Restored the `records` table and verified `GET /v1/records` returned `200 OK`.
+
+![Alertmanager firing AqueductAPIAvailabilityBurnFast](images/alert-firing.png)
