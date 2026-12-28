@@ -2,7 +2,7 @@
   "uid": "aqueduct-overview",
   "title": "Aqueduct — Overview",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "30s",
   "time": { "from": "now-15m", "to": "now" },
   "panels": [
@@ -24,7 +24,7 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "HTTP p95 Latency (ms)",
+      "title": "HTTP p95 Latency by Route (ms)",
       "gridPos": { "h": 10, "w": 12, "x": 12, "y": 0 },
       "fieldConfig": {
         "defaults": {
@@ -38,31 +38,25 @@
     },
     {
       "id": 3,
-      "type": "stat",
-      "title": "Sync Queue Depth",
-      "gridPos": { "h": 9, "w": 5, "x": 0, "y": 10 },
+      "type": "timeseries",
+      "title": "HTTP p50 & p99 Latency (ms)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 10 },
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 25 },
-              { "color": "red", "value": 100 }
-            ]
-          }
+          "unit": "ms",
+          "custom": { "fillOpacity": 12, "lineWidth": 2 }
         }
       },
       "targets": [
-        { "expr": "sum(aqueduct_queue_depth)" }
+        { "expr": "1000 * histogram_quantile(0.50, sum by (le) (rate(aqueduct_http_request_duration_seconds_bucket[1m])))", "legendFormat": "p50" },
+        { "expr": "1000 * histogram_quantile(0.99, sum by (le) (rate(aqueduct_http_request_duration_seconds_bucket[1m])))", "legendFormat": "p99" }
       ]
     },
     {
       "id": 4,
       "type": "timeseries",
       "title": "Records Upserted / sec",
-      "gridPos": { "h": 9, "w": 19, "x": 5, "y": 10 },
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 10 },
       "fieldConfig": {
         "defaults": {
           "unit": "ops",

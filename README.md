@@ -39,6 +39,20 @@ AQUEDUCT_TEST_DATABASE_URL="postgres://aqueduct:aqueduct_dev_password@127.0.0.1:
 make compose-up
 ```
 
+### Kubernetes (`kind` + Helm 3)
+
+Verified on `kind v0.33.0` (`kindest/node:v1.37.0`) and `Helm v3.22.2` with the pre-install migration hook completing before the app pod starts:
+
+```text
+NAME                            READY   STATUS      RESTARTS   AGE
+pod/aqueduct-77b665b8bd-vzxqz   1/1     Running     0          18s
+pod/aqueduct-migrate-5pdqb      0/1     Completed   0          21s
+pod/postgres-0                  1/1     Running     0          4m18s
+
+NAME                         STATUS     COMPLETIONS   DURATION   AGE
+job.batch/aqueduct-migrate   Complete   1/1           3s         21s
+```
+
 ## Documentation
 
 - [Architecture](docs/architecture.md)

@@ -70,3 +70,25 @@
 - **E2E sync:** Created workspace `acme`, added GitHub source `acme-issues`, triggered manual sync (`river_job_id=3`), verified `4` normalized records across `2` pages and checkpoint `{"issues": {"since": "2026-12-24T16:00:00Z"}}` in Postgres.
 - **Failure drill:** Recorded in [failure-drills.md](failure-drills.md) (`SIGKILL` mid-sync, checkpoint survived, zero duplicates).
 - **k6 load tests:** Recorded in [loadtest-results.md](loadtest-results.md) (`records.js`: 13,318 reqs, `0.00%` failed, `p(95)=2.69ms`; `webhook.js`: 4,383 reqs, `0.00%` failed, `p(95)=5ms`).
+
+## Kubernetes Deployment Verification (`kind` v0.33.0 + Helm v3.22.2)
+- Date: 2026-12-28
+- Cluster: `kind create cluster --name aqueduct --config deploy/kind/kind-config.yaml` (`kindest/node:v1.37.0`)
+- Bug caught & fixed during real install: `deploy/helm/aqueduct/templates/migrate-job.yaml` (`pre-install` hook) previously referenced chart-managed `ServiceAccount`/`ConfigMap`/`Secret` created after `pre-install` hooks; updated to run self-contained during `pre-install`/`pre-upgrade` and retain completed job visibility (`before-hook-creation`).
+- Helm install: `helm upgrade --install aqueduct deploy/helm/aqueduct -f deploy/helm/aqueduct/values-kind.yaml -n aqueduct --set monitoring.serviceMonitor.enabled=false --set monitoring.prometheusRule.enabled=false --wait`
+- Output:
+```text
+NAME                            READY   STATUS      RESTARTS   AGE
+pod/aqueduct-77b665b8bd-vzxqz   1/1     Running     0          18s
+pod/aqueduct-migrate-5pdqb      0/1     Completed   0          21s
+pod/postgres-0                  1/1     Running     0          4m18s
+
+NAME                         STATUS     COMPLETIONS   DURATION   AGE
+job.batch/aqueduct-migrate   Complete   1/1           3s         21s
+
+NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE
+service/aqueduct   ClusterIP   10.96.128.220   <none>        8080/TCP,9090/TCP   18s
+service/postgres   ClusterIP   10.96.105.136   <none>        5432/TCP            4m18s
+```
+- Migration job logs: `schema migrations applied`, `river migrations applied`.
+- Port-forward probes (`svc/aqueduct:8080`): `/healthz` → `{"status":"ok","version":"dev"}`, `/readyz` → `{"status":"ready","version":"dev"}`.
