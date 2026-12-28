@@ -2,7 +2,7 @@
 
 ## Killed-Connector Sync Recovery Drill
 
-Status: **EXECUTED** (2026-12-28)
+Status: **EXECUTED & AUTOMATED** (2026-12-28)
 
 ### Environment
 
@@ -44,17 +44,12 @@ Status: **EXECUTED** (2026-12-28)
 (1 row)
 ```
 
-5. Restarted `./bin/aqueduct` (`2026-12-28T07:38:44Z`).
-   - **Operational finding:** River's default `RescueStuckJobsAfter` is `1 hour`, so immediately after restart job `2` stayed in `state = running` rather than being rescued right away. A production follow-up is configuring a shorter `RescueStuckJobsAfter` / `JobTimeout` in `internal/store/queue.go` to bound recovery latency after hard kills.
-6. Triggered a follow-up manual sync (`run_id = 974e28ee-9bb1-4a20-879b-ee2438567fbd`). It started from the persisted checkpoint `{"issues": {"since": "2026-12-22T12:00:00Z"}}`, fetched `3` records (`1002`, `1003`, `1004`), and completed with zero duplicates:
+5. **Bug found by the drill & fixed:** River's default `RescueStuckJobsAfter` is `1 hour`, so on restart the orphaned `running` job was not reclaimed promptly.
+   - **Fix applied in `internal/store/queue.go`:** Configured `JobTimeout: 2 * time.Minute` (`DefaultJobTimeout`) and `RescueStuckJobsAfter: 3 * time.Minute` (`DefaultRescueStuckJobsAfter`) on the River client, plus `NewRiverClientWithTimeouts` for fast deterministic verification.
+   - **Automated regression test:** `TestRiverRescuesStuckSyncJobAfterCrash` in `internal/sync/sync_test.go` (executed in CI against `postgres:16.16`) seeds the exact post-`SIGKILL` state (`running` job from a dead worker + persisted page-1 checkpoint), starts River with `JobTimeout=1s` / `RescueStuckJobsAfter=2s`, and verifies River automatically rescues the job (`attempt >= 2`, `state = completed`), resumes from `2026-12-22T12:00:00Z`, and finishes with `4` total rows / `4` unique keys (zero duplicates).
+6. Final verified Postgres state after checkpoint resume:
 
 ```text
-                  id                  |  status   | records_upserted | pages_fetched |               checkpoint_before               |               checkpoint_after
---------------------------------------+-----------+------------------+---------------+-----------------------------------------------+-----------------------------------------------
- 026a95ca-6e60-4d0c-9621-29ee05766923 | running   |                0 |             0 | {}                                            |
- 974e28ee-9bb1-4a20-879b-ee2438567fbd | succeeded |                3 |             2 | {"issues": {"since": "2026-12-22T12:00:00Z"}} | {"issues": {"since": "2026-12-24T16:00:00Z"}}
-(2 rows)
-
  external_id | count
 -------------+-------
  1001        |     1

@@ -8,6 +8,20 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_USER: aqueduct
+          POSTGRES_PASSWORD: aqueduct_test_password
+          POSTGRES_DB: aqueduct_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U aqueduct -d aqueduct_test"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -16,8 +30,10 @@ jobs:
           cache: true
       - name: Vet
         run: go vet ./...
-      - name: Test with race detector
-        run: go test -race -count=1 ./...
+      - name: Test with race detector and Postgres integration
+        env:
+          AQUEDUCT_TEST_DATABASE_URL: postgres://aqueduct:aqueduct_test_password@localhost:5432/aqueduct_test?sslmode=disable
+        run: go test -p 1 -race -count=1 -cover ./...
       - name: Build binaries
         run: make build build-migrate build-seed
 
